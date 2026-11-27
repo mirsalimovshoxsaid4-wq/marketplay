@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPlay — Uzum & OLX uslubidagi Marketpleys va Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #7000ff;
+            --primary-dark: #5600c4;
+            --secondary: #002f34;
+            --accent: #ffff00;
+            --bg-light: #f4f5f5;
+            --white: #ffffff;
+            --text-main: #1f2026;
+            --text-muted: #7e818c;
+            --border: #e2e4e9;
+            --danger: #e53935;
+            --success: #00a859;
+            --sidebar-bg: #18191f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-main); line-height: 1.5; }
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+
+        /* Rejim almashtiruvchi (User / Admin) */
+        .mode-switcher {
+            background: #18191f;
+            color: var(--white);
+            padding: 8px 0;
+            font-size: 13px;
+        }
+        .mode-switcher .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .switch-btns { display: flex; gap: 10px; }
+        .mode-btn {
+            background: rgba(255,255,255,0.1);
+            color: var(--white);
+            border: none;
+            padding: 5px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .mode-btn.active { background: var(--primary); }
+
+        /* ================= USER PANEL STYLES ================= */
+        .top-bar { background: #f0f2f5; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+        .top-bar-content { display: flex; justify-content: space-between; align-items: center; }
+        .location-box select { border: none; background: transparent; font-weight: 600; cursor: pointer; outline: none; }
+        .promo-badge { background: var(--primary); color: var(--white); padding: 2px 8px; border-radius: 4px; margin-left: 10px; font-weight: 600; }
+
+        .header { background: var(--white); padding: 14px 0; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .header-content { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .logo { font-size: 26px; font-weight: 800; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .logo span { color: var(--secondary); }
+
+        .search-box { flex: 1; display: flex; border: 2px solid var(--primary); border-radius: 8px; overflow: hidden; }
+        .search-box input { flex: 1; border: none; padding: 10px 14px; font-size: 15px; outline: none; }
+        .search-box button { background: var(--primary); color: var(--white); border: none; padding: 0 20px; cursor: pointer; }
+
+        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .btn-add-post { background: var(--secondary); color: var(--white); border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .action-item { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-weight: 500; }
+        .action-item:hover { background: #f2f4f7; }
+        .badge { background: var(--primary); color: var(--white); font-size: 11px; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
+
+        .categories-nav { background: var(--white); border-bottom: 1px solid var(--border); padding: 10px 0; }
+        .categories-list { display: flex; gap: 10px; overflow-x: auto; }
+        .cat-btn { background: #f2f4f7; border: none; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+        .cat-btn.active { background: var(--primary); color: var(--white); }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #7000ff 0%, #9b4dff 100%);
+            color: var(--white); border-radius: 16px; padding: 32px 40px; margin: 20px 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .banner-tag { background: var(--accent); color: var(--text-main); padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; }
+        .banner-text h1 { font-size: 26px; margin: 10px 0; }
+
+        .filter-bar { background: var(--white); padding: 14px 20px; border-radius: 12px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+        .filter-group select { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; }
+        .results-info { margin-left: auto; color: var(--text-muted); font-size: 14px; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .product-card { background: var(--white); border-radius: 12px; overflow: hidden; transition: 0.2s; display: flex; flex-direction: column; border: 1px solid transparent; }
+        .product-card:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); border-color: var(--border); }
+        .card-img-wrap { position: relative; height: 210px; background: #f8f9fa; cursor: pointer; }
+        .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+        .wish-btn { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); border: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--text-muted); }
+        .wish-btn.active { color: var(--danger); }
+        .condition-badge { position: absolute; bottom: 10px; left: 10px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--white); }
+        .cond-new { background: var(--primary); }
+        .cond-used { background: var(--secondary); }
+
+        .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+        .card-title { font-size: 15px; font-weight: 500; margin-bottom: 6px; cursor: pointer; }
+        .card-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .installment-badge { background: var(--accent); font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; width: fit-content; margin-bottom: 10px; }
+        .card-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+        .old-price { font-size: 12px; color: var(--text-muted); text-decoration: line-through; display: block; }
+        .current-price { font-size: 17px; font-weight: 700; }
+        .add-cart-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--white); color: var(--primary); cursor: pointer; }
+        .add-cart-btn:hover { background: var(--primary); color: var(--white); }
+
+        /* ================= ADMIN PANEL STYLES ================= */
+        .admin-layout { display: flex; min-height: calc(100vh - 42px); }
+        .sidebar { width: 250px; background: var(--sidebar-bg); color: var(--white); padding: 20px 12px; display: flex; flex-direction: column; gap: 8px; }
+        .sidebar h3 { padding: 0 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px; }
+        .nav-item { background: transparent; border: none; color: #b0b3c1; padding: 12px 16px; border-radius: 8px; text-align: left; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover, .nav-item.active { background: var(--primary); color: var(--white); }
+
+        .admin-main { flex: 1; padding: 24px; }
+        .admin-tab { display: none; }
+        .admin-tab.active { display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--white); padding: 20px; border-radius: 12px; display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--white); font-size: 20px; }
+        .card-box { background: var(--white); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+
+        .bar-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+        .bar-label { width: 130px; font-size: 14px; font-weight: 600; }
+        .bar-track { flex: 1; height: 12px; background: #eef0f4; border-radius: 6px; overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--primary); }
+
+        .table-container { background: var(--white); border-radius: 12px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { background: #f8f9fb; color: var(--text-muted); }
+        .table-img { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; }
+
+        /* Umumiy tugmalar va modallar */
+        .btn-primary { background: var(--primary); color: var(--white); border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .full-width { width: 100%; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--white); border-radius: 14px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; }
+        .close-btn { position: absolute; top: 14px; right: 18px; font-size: 24px; cursor: pointer; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; }
+
+        .list-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .list-item img { width: 55px; height: 55px; object-fit: cover; border-radius: 8px; }
+        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--secondary); color: var(--white); padding: 12px 20px; border-radius: 8px; opacity: 0; transition: 0.3s; z-index: 2000; }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 768px) {
+            .header-content { flex-wrap: wrap; }
+            .search-box { order: 3; min-width: 100%; }
+            .admin-layout { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Rejim almashtirish paneli -->
+    <div class="mode-switcher">
+        <div class="container">
+            <span><i class="fa-solid fa-layer-group"></i> <b>MarketPlay</b> — Yagona Tizim</span>
+            <div class="switch-btns">
+                <button class="mode-btn active" id="btnUserMode" onclick="switchAppMode('user')">
+                    <i class="fa-solid fa-store"></i> User Panel (Asosiy Sayt)
+                </button>
+                <button class="mode-btn" id="btnAdminMode" onclick="switchAppMode('admin')">
+                    <i class="fa-solid fa-shield-halved"></i> Admin Panel (Boshqaruv)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. USER PANEL ==================== -->
+    <div id="userSection">
+        <div class="top-bar">
+            <div class="container top-bar-content">
+                <div class="location-box">
+                    <i class="fa-solid fa-location-dot"></i> Shahar:
+                    <select id="cityFilter" onchange="filterProducts()">
+                        <option value="all">Barcha shaharlar</option>
+                        <option value="Toshkent">Toshkent</option>
+                        <option value="Samarqand">Samarqand</option>
+                        <option value="Buxoro">Buxoro</option>
+                        <option value="Andijon">Andijon</option>
+                        <option value="Farg'ona">Farg'ona</option>
+                    </select>
+                </div>
+                <div>
+                    <span>1 kunda bepul yetkazib berish!</span>
+                    <span class="promo-badge">Promokod: UZUM2026</span>
+                </div>
+            </div>
+        </div>
+
+        <header class="header">
+            <div class="container header-content">
+                <div class="logo" onclick="resetFilters()">
+                    <i class="fa-solid fa-bag-shopping"></i> Market<span>Play</span>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Mahsulotlar va toifalarni qidirish..." onkeyup="filterProducts()">
+                    <button onclick="filterProducts()"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-add-post" onclick="openModal('addPostModal')">
+                        <i class="fa-solid fa-plus"></i> E'lon berish
+                    </button>
+                    <div class="action-item" onclick="openModal('wishlistModal')">
+                        <i class="fa-regular fa-heart"></i> <span>Saralangan</span>
+                        <span class="badge" id="wishlistCount">0</span>
+                    </div>
+                    <div class="action-item" onclick="openModal('cartModal')">
+                        <i class="fa-solid fa-cart-shopping"></i> <span>Savat</span>
+                        <span class="badge" id="cartCount">0</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="categories-nav">
+            <div class="container categories-list">
+                <button class="cat-btn active" data-cat="all" onclick="selectCategory('all', this)">Barchasi</button>
+                <button class="cat-btn" data-cat="Elektronika" onclick="selectCategory('Elektronika', this)">📱 Elektronika</button>
+                <button class="cat-btn" data-cat="Kiyim-kechak" onclick="selectCategory('Kiyim-kechak', this)">👕 Kiyim-kechak</button>
+                <button class="cat-btn" data-cat="Avto" onclick="selectCategory('Avto', this)">🚗 Avto</button>
+                <button class="cat-btn" data-cat="Uy-ro'zg'or" onclick="selectCategory('Uy-ro\'zg\'or', this)">🏠 Uy va bog'</button>
+                <button class="cat-btn" data-cat="Sport" onclick="selectCategory('Sport', this)">⚽ Sport</button>
+            </div>
+        </nav>
+
+        <main class="container">
+            <section class="hero-banner">
+                <div class="banner-text">
+                    <span class="banner-tag">Katta aksiya</span>
+                    <h1>Muddatli to'lovga xarid qiling — boshlang'ich to'lov 0%</h1>
+                    <p>Yangi va ishlatilgan mahsulotlar bitta platformada. Ishonchli sotuvchilar va tezkor yetkazib berish!</p>
+                </div>
+                <i class="fa-solid fa-tags" style="font-size: 70px; opacity: 0.25;"></i>
+            </section>
+
+            <section class="filter-bar">
+                <div class="filter-group">
+                    <label>Holati:</label>
+                    <select id="conditionFilter" onchange="filterProducts()">
+                        <option value="all">Barchasi</option>
+                        <option value="Yangi">Yangi (Do'kon)</option>
+                        <option value="Ishlatilgan">Ishlatilgan (OLX)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Saralash:</label>
+                    <select id="sortFilter" onchange="filterProducts()">
+                        <option value="default">Ommabop</option>
+                        <option value="price-asc">Arzonroqdan qimmatga</option>
+                        <option value="price-desc">Qimmatroqdan arzonga</option>
+                    </select>
+                </div>
+                <div class="results-info">Topildi: <strong id="totalFound">0</strong> ta mahsulot</div>
+            </section>
+
+            <section class="products-grid" id="productsGrid"></section>
+        </main>
+    </div>
+
+    <!-- ==================== 2. ADMIN PANEL ==================== -->
+    <div id="adminSection" style="display: none;">
+        <div class="admin-layout">
+            <aside class="sidebar">
+                <h3><i class="fa-solid fa-shield-halved"></i> MarketAdmin</h3>
+                <button class="nav-item active" onclick="switchAdminTab('dashboard', this)">
+                    <i class="fa-solid fa-chart-pie"></i> Bosh sahifa
+                </button>
+                <button class="nav-item" onclick="switchAdminTab('products', this)">
+                    <i class="fa-solid fa-box-open"></i> Mahsulotlar (CRUD)
+                </button>
+                <button class="nav-item" onclick="switchAdminTab('analytics', this)">
+                    <i class="fa-solid fa-chart-line"></i> Mahsulotlar Statistikasi
+                </button>
+                <button class="nav-item" onclick="switchAdminTab('orders', this)">
+                    <i class="fa-solid fa-truck-fast"></i> Buyurtmalar
+                </button>
+            </aside>
+
+            <main class="admin-main">
+                <!-- Dashboard -->
+                <div id="adm-dashboard" class="admin-tab active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background:#7000ff;"><i class="fa-solid fa-wallet"></i></div>
+                            <div><span>Umumiy savdo</span><h3 id="statRevenue">0 so'm</h3></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background:#00a859;"><i class="fa-solid fa-box"></i></div>
+                            <div><span>Jami mahsulotlar</span><h3 id="statProducts">0 ta</h3></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background:#0284c7;"><i class="fa-solid fa-cart-check"></i></div>
+                            <div><span>Buyurtmalar</span><h3 id="statOrders">0 ta</h3></div>
+                        </div>
+                    </div>
+                    <div class="card-box">
+                        <h3>Kategoriyalar bo'yicha ulush</h3>
+                        <div id="categoryChart"></div>
+                    </div>
+                </div>
+
+                <!-- Mahsulotlar CRUD -->
+                <div id="adm-products" class="admin-tab">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:16px; gap:10px;">
+                        <input type="text" id="adminSearch" placeholder="Qidirish..." onkeyup="renderAdminProducts()" style="padding:8px 12px; border:1px solid var(--border); border-radius:8px; width:300px;">
+                        <button class="btn-primary" onclick="openAdminProdModal()">+ Yangi mahsulot</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rasm</th><th>Nomi</th><th>Kategoriya</th><th>Holati</th><th>Narxi</th><th>Shahar</th><th>Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminProductsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistika -->
+                <div id="adm-analytics" class="admin-tab">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mahsulot</th><th>Sotuvchi</th><th>Narxi</th><th>Ko'rishlar</th><th>Sotilgan</th><th>Jami tushum</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminAnalyticsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Buyurtmalar -->
+                <div id="adm-orders" class="admin-tab">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th><th>Mijoz</th><th>Telefon</th><th>Summa</th><th>Holat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminOrdersTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODALLAR -->
+    <!-- Mahsulot tafsiloti -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('productModal')">&times;</span>
+            <div id="productModalBody"></div>
+        </div>
+    </div>
+
+    <!-- Savat -->
+    <div class="modal" id="cartModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('cartModal')">&times;</span>
+            <h2>Savatingiz</h2>
+            <div id="cartItemsContainer" style="margin:14px 0;"></div>
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input type="text" id="promoInput" placeholder="Promokod: UZUM2026" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:6px;">
+                <button class="btn-primary" onclick="applyPromo()">Qo'llash</button>
+            </div>
+            <div style="font-size:18px; font-weight:700; margin-bottom:14px;">Jami: <span id="cartTotal">0 so'm</span></div>
+            <button class="btn-primary full-width" onclick="checkout()">Buyurtma berish</button>
+        </div>
+    </div>
+
+    <!-- Saralanganlar -->
+    <div class="modal" id="wishlistModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('wishlistModal')">&times;</span>
+            <h2>Saralangan mahsulotlar</h2>
+            <div id="wishlistContainer" style="margin-top:14px;"></div>
+        </div>
+    </div>
+
+    <!-- E'lon berish (User) -->
+    <div class="modal" id="addPostModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('addPostModal')">&times;</span>
+            <h2>Yangi e'lon joylashtirish</h2>
+            <form onsubmit="addNewProduct(event)">
+                <div class="form-group"><label>Mahsulot nomi *</label><input type="text" id="postTitle" required></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Kategoriya</label>
+                        <select id="postCategory">
+                            <option value="Elektronika">Elektronika</option>
+                            <option value="Kiyim-kechak">Kiyim-kechak</option>
+                            <option value="Avto">Avto</option>
+                            <option value="Uy-ro'zg'or">Uy-ro'zg'or</option>
+                            <option value="Sport">Sport</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Holati</label>
+                        <select id="postCondition"><option value="Yangi">Yangi</option><option value="Ishlatilgan">Ishlatilgan</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Narxi (so'm) *</label><input type="number" id="postPrice" required></div>
+                    <div class="form-group"><label>Shahar</label>
+                        <select id="postCity"><option value="Toshkent">Toshkent</option><option value="Samarqand">Samarqand</option><option value="Buxoro">Buxoro</option><option value="Andijon">Andijon</option><option value="Farg'ona">Farg'ona</option></select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Rasm URL</label><input type="url" id="postImage" placeholder="https://..."></div>
+                <div class="form-group"><label>Telefon *</label><input type="text" id="postPhone" required placeholder="+998 90 123 45 67"></div>
+                <button type="submit" class="btn-primary full-width">E'lonni joylash</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Mahsulot Qo'shish/Tahrirlash -->
+    <div class="modal" id="adminProdModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('adminProdModal')">&times;</span>
+            <h2 id="admModalTitle">Mahsulot</h2>
+            <form onsubmit="saveAdminProduct(event)">
+                <input type="hidden" id="editProdId">
+                <div class="form-group"><label>Nomi *</label><input type="text" id="admTitle" required></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Kategoriya</label>
+                        <select id="admCategory">
+                            <option value="Elektronika">Elektronika</option><option value="Kiyim-kechak">Kiyim-kechak</option>
+                            <option value="Avto">Avto</option><option value="Uy-ro'zg'or">Uy-ro'zg'or</option><option value="Sport">Sport</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Holati</label>
+                        <select id="admCondition"><option value="Yangi">Yangi</option><option value="Ishlatilgan">Ishlatilgan</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Narxi *</label><input type="number" id="admPrice" required></div>
+                    <div class="form-group"><label>Shahar</label>
+                        <select id="admCity"><option value="Toshkent">Toshkent</option><option value="Samarqand">Samarqand</option><option value="Buxoro">Buxoro</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Sotuvchi *</label><input type="text" id="admSeller" required></div>
+                    <div class="form-group"><label>Telefon *</label><input type="text" id="admPhone" required></div>
+                </div>
+                <div class="form-group"><label>Rasm URL</label><input type="url" id="admImage"></div>
+                <button type="submit" class="btn-primary full-width">Saqlash</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const defaultProducts = [
+            { id: 1, title: "Smartfon Apple iPhone 15 Pro 256GB", category: "Elektronika", condition: "Yangi", price: 13800000, oldPrice: 15000000, city: "Toshkent", seller: "iStore Official", phone: "+998 90 123 45 67", image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=500&q=80", desc: "Rasmiy kafolatga ega yangi iPhone 15 Pro." },
+            { id: 2, title: "Noutbuk MacBook Air M2 13.6' 8/256GB", category: "Elektronika", condition: "Yangi", price: 11900000, oldPrice: 13000000, city: "Samarqand", seller: "TexnoMarket", phone: "+998 91 555 44 33", image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&q=80", desc: "Dasturlash va dizayn uchun ideal noutbuk." },
+            { id: 3, title: "Krossovka Nike Air Zoom Pegasus", category: "Kiyim-kechak", condition: "Yangi", price: 680000, oldPrice: 850000, city: "Toshkent", seller: "SportStyle UZ", phone: "+998 93 777 88 99", image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80", desc: "Yugurish va kundalik kiyish uchun qulay." },
+            { id: 4, title: "Gentra / Lacetti Android Monitor Teyes", category: "Avto", condition: "Ishlatilgan", price: 1850000, oldPrice: null, city: "Andijon", seller: "Azizbek (OLX)", phone: "+998 99 321 65 87", image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=500&q=80", desc: "Holati ideal, kam ishlatilgan." }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('mp_products')) || defaultProducts;
+        let orders = JSON.parse(localStorage.getItem('mp_orders')) || [
+            { id: "ORD-101", customer: "Javohir Karimov", phone: "+998 90 111 22 33", total: 13800000, status: "Yetkazilmoqda" },
+            { id: "ORD-102", customer: "Madina Aliyeva", phone: "+998 93 444 55 66", total: 680000, status: "Yetkazildi" }
+        ];
+        let cart = JSON.parse(localStorage.getItem('mp_cart')) || [];
+        let wishlist = JSON.parse(localStorage.getItem('mp_wishlist')) || [];
+        let selectedCategory = 'all';
+        let discountPercent = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            saveAll();
+            filterProducts();
+            updateBadges();
+        });
+
+        function saveAll() {
+            localStorage.setItem('mp_products', JSON.stringify(products));
+            localStorage.setItem('mp_orders', JSON.stringify(orders));
+            localStorage.setItem('mp_cart', JSON.stringify(cart));
+            localStorage.setItem('mp_wishlist', JSON.stringify(wishlist));
+        }
+
+        function formatPrice(p) {
+            return p.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+        }
+
+        // User va Admin rejimlari o'rtasida o'tish
+        function switchAppMode(mode) {
+            if (mode === 'admin') {
+                document.getElementById('userSection').style.display = 'none';
+                document.getElementById('adminSection').style.display = 'block';
+                document.getElementById('btnAdminMode').classList.add('active');
+                document.getElementById('btnUserMode').classList.remove('active');
+                refreshAdmin();
+            } else {
+                document.getElementById('adminSection').style.display = 'none';
+                document.getElementById('userSection').style.display = 'block';
+                document.getElementById('btnUserMode').classList.add('active');
+                document.getElementById('btnAdminMode').classList.remove('active');
+                filterProducts();
+            }
+        }
+
+        // USER PANEL FUNKSIYALARI
+        function selectCategory(cat, btn) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            filterProducts();
+        }
+
+        function resetFilters() {
+            selectedCategory = 'all';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('cityFilter').value = 'all';
+            document.getElementById('conditionFilter').value = 'all';
+            filterProducts();
+        }
+
+        function filterProducts() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const city = document.getElementById('cityFilter').value;
+            const cond = document.getElementById('conditionFilter').value;
+            const sort = document.getElementById('sortFilter').value;
+
+            let filtered = products.filter(p =>
+                p.title.toLowerCase().includes(search) &&
+                (selectedCategory === 'all' || p.category === selectedCategory) &&
+                (city === 'all' || p.city === city) &&
+                (cond === 'all' || p.condition === cond)
+            );
+
+            if (sort === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+            if (sort === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+
+            document.getElementById('totalFound').textContent = filtered.length;
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = filtered.map(p => {
+                const isWished = wishlist.includes(p.id);
+                const monthly = Math.round((p.price * 1.2) / 12);
+                return `
+                <div class="product-card">
+                    <div class="card-img-wrap" onclick="openProductDetail(${p.id})">
+                        <img src="${p.image}" onerror="this.src='https://via.placeholder.com/300'">
+                        <button class="wish-btn ${isWished ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist(${p.id})">
+                            <i class="fa-${isWished ? 'solid' : 'regular'} fa-heart"></i>
+                        </button>
+                        <span class="condition-badge ${p.condition === 'Yangi' ? 'cond-new' : 'cond-used'}">${p.condition}</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-title" onclick="openProductDetail(${p.id})">${p.title}</div>
+                        <div class="card-meta"><span>📍 ${p.city}</span><span>${p.seller}</span></div>
+                        <div class="installment-badge">${formatPrice(monthly)} / oyiga</div>
+                        <div class="card-footer">
+                            <div>
+                                ${p.oldPrice ? `<span class="old-price">${formatPrice(p.oldPrice)}</span>` : ''}
+                                <span class="current-price">${formatPrice(p.price)}</span>
+                            </div>
+                            <button class="add-cart-btn" onclick="addToCart(${p.id})"><i class="fa-solid fa-cart-plus"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function openProductDetail(id) {
+            const p = products.find(x => x.id === id);
+            document.getElementById('productModalBody').innerHTML = `
+                <img src="${p.image}" style="width:100%; height:260px; object-fit:cover; border-radius:10px; margin-bottom:12px;">
+                <h2>${p.title}</h2>
+                <h2 style="color:var(--primary); margin:8px 0;">${formatPrice(p.price)}</h2>
+                <p style="margin-bottom:12px;">${p.desc || "Qo'shimcha ma'lumot yo'q."}</p>
+                <p><b>Sotuvchi:</b> ${p.seller} | <b>Tel:</b> ${p.phone}</p><br>
+                <button class="btn-primary full-width" onclick="addToCart(${p.id}); closeModal('productModal')">Savatga qo'shish</button>
+            `;
+            openModal('productModal');
+        }
+
+        function addToCart(id) {
+            const item = cart.find(x => x.id === id);
+            if (item) item.qty++; else cart.push({ id, qty: 1 });
+            saveAll(); updateBadges(); showToast("Savatga qo'shildi!");
+        }
+
+        function toggleWishlist(id) {
+            wishlist = wishlist.includes(id) ? wishlist.filter(x => x !== id) : [...wishlist, id];
+            saveAll(); updateBadges(); filterProducts();
+        }
+
+        function applyPromo() {
+            if (document.getElementById('promoInput').value.trim().toUpperCase() === 'UZUM2026') {
+                discountPercent = 10; showToast("10% chegirma qo'llandi!"); renderCart();
+            } else showToast("Noto'g'ri promokod!");
+        }
+
+        function renderCart() {
+            const box = document.getElementById('cartItemsContainer');
+            if (!cart.length) { box.innerHTML = "<p>Savat bo'sh</p>"; document.getElementById('cartTotal').textContent = "0 so'm"; return; }
+            let sum = 0;
+            box.innerHTML = cart.map(item => {
+                const p = products.find(x => x.id === item.id);
+                if (!p) return '';
+                sum += p.price * item.qty;
+                return `<div class="list-item"><img src="${p.image}"><div style="flex:1"><b>${p.title}</b><br>${formatPrice(p.price)} x ${item.qty}</div></div>`;
+            }).join('');
+            document.getElementById('cartTotal').textContent = formatPrice(Math.round(sum * (1 - discountPercent / 100)));
+        }
+
+        function checkout() {
+            if (!cart.length) return;
+            const total = cart.reduce((s, i) => s + (products.find(p => p.id === i.id)?.price || 0) * i.qty, 0);
+            orders.unshift({ id: "ORD-" + Math.floor(100 + Math.random() * 900), customer: "Yangi Mijoz", phone: "+998 90 000 00 00", total, status: "Yangi" });
+            cart = []; discountPercent = 0; saveAll(); updateBadges(); closeModal('cartModal');
+            showToast("Buyurtma qabul qilindi!");
+        }
+
+        function addNewProduct(e) {
+            e.preventDefault();
+            products.unshift({
+                id: Date.now(),
+                title: document.getElementById('postTitle').value,
+                category: document.getElementById('postCategory').value,
+                condition: document.getElementById('postCondition').value,
+                price: Number(document.getElementById('postPrice').value),
+                city: document.getElementById('postCity').value,
+                seller: "Foydalanuvchi",
+                phone: document.getElementById('postPhone').value,
+                image: document.getElementById('postImage').value || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80"
+            });
+            saveAll(); filterProducts(); e.target.reset(); closeModal('addPostModal');
+            showToast("E'lon joylandi!");
+        }
+
+        // ADMIN PANEL FUNKSIYALARI
+        function switchAdminTab(tab, btn) {
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById('adm-' + tab).classList.add('active');
+            btn.classList.add('active');
+            refreshAdmin();
+        }
+
+        function refreshAdmin() {
+            const rev = orders.reduce((s, o) => s + o.total, 0);
+            document.getElementById('statRevenue').textContent = formatPrice(rev);
+            document.getElementById('statProducts').textContent = products.length + " ta";
+            document.getElementById('statOrders').textContent = orders.length + " ta";
+
+            const cats = ["Elektronika", "Kiyim-kechak", "Avto", "Uy-ro'zg'or", "Sport"];
+            document.getElementById('categoryChart').innerHTML = cats.map(c => {
+                const cnt = products.filter(p => p.category === c).length;
+                const pct = Math.round((cnt / Math.max(products.length, 1)) * 100);
+                return `<div class="bar-row"><div class="bar-label">${c}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><b>${cnt}</b></div>`;
+            }).join('');
+
+            renderAdminProducts();
+
+            document.getElementById('adminAnalyticsTable').innerHTML = products.map(p => {
+                const sold = (p.id % 15) + 2;
+                const views = sold * 18;
+                return `<tr><td><b>${p.title}</b></td><td>${p.seller}</td><td>${formatPrice(p.price)}</td><td>${views} ta</td><td>${sold} ta</td><td><b>${formatPrice(sold * p.price)}</b></td></tr>`;
+            }).join('');
+
+            document.getElementById('adminOrdersTable').innerHTML = orders.map((o, idx) => `
+                <tr><td><b>${o.id}</b></td><td>${o.customer}</td><td>${o.phone}</td><td><b>${formatPrice(o.total)}</b></td>
+                <td><select onchange="orders[${idx}].status=this.value; saveAll(); showToast('Status yangilandi')">
+                    <option ${o.status==='Yangi'?'selected':''}>Yangi</option>
+                    <option ${o.status==='Yetkazilmoqda'?'selected':''}>Yetkazilmoqda</option>
+                    <option ${o.status==='Yetkazildi'?'selected':''}>Yetkazildi</option>
+                </select></td></tr>
+            `).join('');
+        }
+
+        function renderAdminProducts() {
+            const q = document.getElementById('adminSearch').value.toLowerCase();
+            document.getElementById('adminProductsTable').innerHTML = products.filter(p => p.title.toLowerCase().includes(q)).map(p => `
+                <tr>
+                    <td><img src="${p.image}" class="table-img"></td>
+                    <td><b>${p.title}</b></td><td>${p.category}</td><td>${p.condition}</td>
+                    <td><b>${formatPrice(p.price)}</b></td><td>${p.city}</td>
+                    <td>
+                        <button onclick="openAdminProdModal(${p.id})" style="background:#0284c7; color:#fff; border:none; padding:5px 8px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deleteAdminProd(${p.id})" style="background:#e53935; color:#fff; border:none; padding:5px 8px; border-radius:4px; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openAdminProdModal(id = null) {
+            document.getElementById('editProdId').value = id || '';
+            if (id) {
+                const p = products.find(x => x.id === id);
+                document.getElementById('admTitle').value = p.title;
+                document.getElementById('admCategory').value = p.category;
+                document.getElementById('admCondition').value = p.condition;
+                document.getElementById('admPrice').value = p.price;
+                document.getElementById('admCity').value = p.city;
+                document.getElementById('admSeller').value = p.seller;
+                document.getElementById('admPhone').value = p.phone;
+                document.getElementById('admImage').value = p.image;
+            }
+            openModal('adminProdModal');
+        }
+
+        function saveAdminProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('editProdId').value;
+            const obj = {
+                id: id ? Number(id) : Date.now(),
+                title: document.getElementById('admTitle').value,
+                category: document.getElementById('admCategory').value,
+                condition: document.getElementById('admCondition').value,
+                price: Number(document.getElementById('admPrice').value),
+                city: document.getElementById('admCity').value,
+                seller: document.getElementById('admSeller').value,
+                phone: document.getElementById('admPhone').value,
+                image: document.getElementById('admImage').value || "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80"
+            };
+            if (id) {
+                const idx = products.findIndex(x => x.id === Number(id));
+                products[idx] = obj;
+            } else products.unshift(obj);
+            saveAll(); closeModal('adminProdModal'); refreshAdmin(); showToast("Saqlandi!");
+        }
+
+        function deleteAdminProd(id) {
+            if (confirm("O'chirilsinmi?")) {
+                products = products.filter(x => x.id !== id);
+                saveAll(); refreshAdmin(); showToast("O'chirildi!");
+            }
+        }
+
+        function updateBadges() {
+            document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('wishlistCount').textContent = wishlist.length;
+        }
+
+        function openModal(id) {
+            if (id === 'cartModal') renderCart();
+            if (id === 'wishlistModal') {
+                const list = products.filter(p => wishlist.includes(p.id));
+                document.getElementById('wishlistContainer').innerHTML = list.length
+                    ? list.map(p => `<div class="list-item"><img src="${p.image}"><div style="flex:1"><b>${p.title}</b><br>${formatPrice(p.price)}</div><button class="btn-primary" onclick="addToCart(${p.id})">Savatga</button></div>`).join('')
+                    : "<p>Saralanganlar bo'sh</p>";
+            }
+            document.getElementById(id).classList.add('open');
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPlay — Admin Panel</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Kirish (Login) ekrani -->
+    <div id="loginScreen" class="login-wrapper">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fa-solid fa-shield-halved"></i> Market<span>Admin</span>
+            </div>
+            <p>Boshqaruv paneliga kirish uchun ma'lumotlarni kiriting</p>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Login</label>
+                    <input type="text" id="adminLogin" value="admin" required>
+                </div>
+                <div class="form-group">
+                    <label>Parol</label>
+                    <input type="password" id="adminPass" value="12345" required>
+                </div>
+                <button type="submit" class="btn-primary full-width">Kirish</button>
+            </form>
+            <small class="hint">Sinov uchun: Login: <b>admin</b> | Parol: <b>12345</b></small>
+        </div>
+    </div>
+
+    <!-- Asosiy Admin Panel -->
+    <div id="adminApp" class="admin-layout" style="display: none;">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-bag-shopping"></i> Market<span>Admin</span>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="switchTab('dashboard', this)">
+                    <i class="fa-solid fa-chart-pie"></i> <span>Bosh sahifa</span>
+                </button>
+                <button class="nav-item" onclick="switchTab('products', this)">
+                    <i class="fa-solid fa-box-open"></i> <span>Mahsulotlar (CRUD)</span>
+                </button>
+                <button class="nav-item" onclick="switchTab('analytics', this)">
+                    <i class="fa-solid fa-chart-line"></i> <span>Statistika</span>
+                </button>
+                <button class="nav-item" onclick="switchTab('orders', this)">
+                    <i class="fa-solid fa-truck-fast"></i> <span>Buyurtmalar</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="index.html" class="btn-site">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Asosiy saytga o'tish
+                </a>
+                <button class="btn-logout" onclick="logout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Chiqish
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <h2 id="pageTitle">Bosh sahifa — Umumiy ko'rsatkichlar</h2>
+                <div class="admin-profile">
+                    <span>Super Admin</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Dashboard -->
+            <section id="tab-dashboard" class="tab-section active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon purple"><i class="fa-solid fa-wallet"></i></div>
+                        <div><span>Umumiy savdo</span><h3 id="statRevenue">0 so'm</h3></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fa-solid fa-box"></i></div>
+                        <div><span>Jami mahsulotlar</span><h3 id="statProducts">0 ta</h3></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fa-solid fa-cart-check"></i></div>
+                        <div><span>Buyurtmalar</span><h3 id="statOrders">0 ta</h3></div>
+                    </div>
+                </div>
+                <div class="card-box">
+                    <h3>Kategoriyalar bo'yicha ulush</h3>
+                    <div id="categoryChart" class="chart-bars"></div>
+                </div>
+            </section>
+
+            <!-- Mahsulotlar (CRUD) -->
+            <section id="tab-products" class="tab-section">
+                <div class="toolbar">
+                    <input type="text" id="adminSearch" placeholder="Qidirish..." onkeyup="renderAdminProducts()">
+                    <button class="btn-primary" onclick="openProductModal()">+ Yangi mahsulot</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rasm</th><th>Nomi</th><th>Kategoriya</th><th>Holati</th><th>Narxi</th><th>Shahar</th><th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminProductsTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Statistika -->
+            <section id="tab-analytics" class="tab-section">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mahsulot</th><th>Sotuvchi</th><th>Narxi</th><th>Ko'rishlar</th><th>Sotilgan</th><th>Jami tushum</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminAnalyticsTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Buyurtmalar -->
+            <section id="tab-orders" class="tab-section">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Mijoz</th><th>Telefon</th><th>Summa</th><th>Holat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrdersTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Mahsulot qo'shish/tahrirlash modali -->
+    <div id="adminProductModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Mahsulotni tahrirlash</h2>
+            <form id="adminProductForm" onsubmit="saveAdminProduct(event)">
+                <input type="hidden" id="editProdId">
+                <div class="form-group"><label>Nomi *</label><input type="text" id="admTitle" required></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Kategoriya</label>
+                        <select id="admCategory">
+                            <option value="Elektronika">Elektronika</option><option value="Kiyim-kechak">Kiyim-kechak</option>
+                            <option value="Avto">Avto</option><option value="Uy-ro'zg'or">Uy-ro'zg'or</option><option value="Sport">Sport</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Holati</label>
+                        <select id="admCondition"><option value="Yangi">Yangi</option><option value="Ishlatilgan">Ishlatilgan</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Narxi *</label><input type="number" id="admPrice" required></div>
+                    <div class="form-group"><label>Shahar</label>
+                        <select id="admCity"><option value="Toshkent">Toshkent</option><option value="Samarqand">Samarqand</option><option value="Buxoro">Buxoro</option></select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Sotuvchi *</label><input type="text" id="admSeller" required></div>
+                    <div class="form-group"><label>Telefon *</label><input type="text" id="admPhone" required></div>
+                </div>
+                <div class="form-group"><label>Rasm URL</label><input type="url" id="admImage"></div>
+                <button type="submit" class="btn-primary full-width">Saqlash</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="admin.js"></script>
+</body>
+</html>
